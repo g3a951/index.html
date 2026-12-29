@@ -8,4 +8,5 @@ Press 5 for dark mode, and 0 for the menu.
 It remembers where you stopped reading.
 Built and tested on a TCL Flip 4.
 Open Flip Reader
+  https://g3a951.github.io/index.html/
 </div>
