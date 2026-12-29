@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flip Reader</title>
+<style>
+body{margin:0;padding:6px;background:#fff;color:#000;font:16px/1.45 sans-serif}
+body.dark{background:#000;color:#e8e8e8}
+h1{font-size:18px;margin:0 0 8px}
+label{display:block;margin-top:10px;font-weight:bold}
+input,textarea,button{box-sizing:border-box;width:100%;font:inherit;margin-top:4px;padding:6px}
+:focus{outline:3px solid #e80}
+#text{white-space:pre-wrap;word-wrap:break-word;padding-bottom:30px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#e80;color:#000;font-size:11px;text-align:center;padding:2px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1>Flip Reader</h1>
+  <button id="resume" class="hide">Continue reading</button>
+  <label for="file">Open a .txt file</label>
+  <input type="file" id="file" accept=".txt,.md,text/plain">
+  <label for="url">Or a text link</label>
+  <input type="url" id="url" placeholder="https://">
+  <button id="load">Load link</button>
+  <label for="paste">Or paste text</label>
+  <textarea id="paste" rows="3"></textarea>
+  <button id="read">Read pasted text</button>
+  <p id="msg" role="status"></p>
+</div>
+<div id="reader" class="hide">
+  <div id="text"></div>
+  <div id="bar"></div>
+</div>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var size=+get('size')||16, book=get('book'), reading=false;
+if(get('dark')==='1')document.body.className='dark';
+if(book)$('resume').className='';
+function pct(){
+  var max=document.documentElement.scrollHeight-window.innerHeight;
+  return max>0?Math.min(1,window.pageYOffset/max):0;
+}
+function status(){$('bar').textContent=Math.round(pct()*100)+'%  2▲ 8▼ 1- 3+ 5 dark 0 menu'}
+function show(t,pos){
+  if(!t||!t.trim()){$('msg').textContent='There is no text to read.';return}
+  book=t; set('book',t);
+  $('text').textContent=t;
+  $('text').style.fontSize=size+'px';
+  $('menu').className='hide'; $('reader').className=''; reading=true;
+  if(document.activeElement)document.activeElement.blur();
+  window.scrollTo(0,(pos||0)*(document.documentElement.scrollHeight-window.innerHeight));
+  status();
+}
+function menu(){
+  set('pos',pct()); reading=false;
+  $('reader').className='hide'; $('menu').className=''; $('resume').className='';
+  window.scrollTo(0,0); $('resume').focus();
+}
+$('resume').onclick=function(){show(book,+get('pos'))};
+$('read').onclick=function(){show($('paste').value)};
+$('file').onchange=function(){
+  var f=this.files[0]; if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){show(r.result)};
+  r.onerror=function(){$('msg').textContent='Could not open that file. Try another.'};
+  r.readAsText(f); this.value='';
+};
+$('load').onclick=function(){
+  var x=new XMLHttpRequest();
+  function fail(){$('msg').textContent='That link is blocked or unavailable. Download the file, then open it above.'}
+  $('msg').textContent='Loading…';
+  try{
+    x.open('GET',$('url').value);
+    x.onload=function(){if(x.status<400){$('msg').textContent='';show(x.responseText)}else fail()};
+    x.onerror=fail; x.send();
+  }catch(e){fail()}
+};
+var timer;
+window.onscroll=function(){
+  if(!reading)return;
+  status(); clearTimeout(timer);
+  timer=setTimeout(function(){if(reading)set('pos',pct())},400);
+};
+document.onkeydown=function(e){
+  if(!reading)return;
+  var k=e.key, page=window.innerHeight-40, p=pct();
+  if(k==='2')window.scrollBy(0,-page);
+  else if(k==='8')window.scrollBy(0,page);
+  else if(k==='1'||k==='3'){
+    size=Math.max(11,Math.min(28,size+(k==='3'?2:-2)));
+    set('size',size); $('text').style.fontSize=size+'px';
+    window.scrollTo(0,p*(document.documentElement.scrollHeight-window.innerHeight));
+  }
+  else if(k==='5'){
+    var d=document.body.className!=='dark';
+    document.body.className=d?'dark':''; set('dark',d?'1':'0');
+  }
+  else if(k==='0')menu();
+  else return;
+  e.preventDefault(); status();
+};
+})();
+</script>
+</body>
+</html>
